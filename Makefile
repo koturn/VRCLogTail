@@ -6,6 +6,7 @@ ARTIFACTS_BASEDIR = Artifacts
 ARTIFACTS_SUBDIR_BASENAME = $(SOLUTION_NAME)
 ARTIFACTS_BASENAME = $(SOLUTION_NAME)
 BUILD_CONFIG = Release
+TARGET_NET11 = net11.0
 TARGET_NET10 = net10.0
 TARGET_NFW481 = net481
 SINGLE_SUFFIX = -single
@@ -22,11 +23,64 @@ build:
 restore:
 	dotnet restore $(SOLUTION_FILE)
 
-deploy: deploy-$(TARGET_NET10)
+deploy: deploy-$(TARGET_NET11)
 
-deploy$(SINGLE_SUFFIX): deploy-$(TARGET_NET10)$(SINGLE_SUFFIX)
+deploy$(SINGLE_SUFFIX): deploy-$(TARGET_NET11)$(SINGLE_SUFFIX)
 
-deploy$(AOT_SUFFIX): deploy-$(TARGET_NET10)$(AOT_SUFFIX)
+deploy$(AOT_SUFFIX): deploy-$(TARGET_NET11)$(AOT_SUFFIX)
+
+deploy-$(TARGET_NET11):
+	-dotnet publish -c $(BUILD_CONFIG) -f $(TARGET_NET11) --no-self-contained \
+		-p:PublishDir=..\$(ARTIFACTS_BASEDIR)\$(ARTIFACTS_SUBDIR_BASENAME)-$(TARGET_NET11) \
+		-p:PublishTrimmed=false \
+		-p:PublishAot=false \
+		$(MAIN_PROJECT_FILE)
+	-$(RM) $(ARTIFACTS_BASEDIR)\$(ARTIFACTS_SUBDIR_BASENAME)-$(TARGET_NET11)\*.pdb \
+		$(ARTIFACTS_BASEDIR)\$(ARTIFACTS_SUBDIR_BASENAME)-$(TARGET_NET11)\*.xml \
+		$(ARTIFACTS_BASENAME)-$(TARGET_NET11).zip 2>NUL
+	cd $(ARTIFACTS_BASEDIR)
+	powershell Compress-Archive -Path $(ARTIFACTS_SUBDIR_BASENAME)-$(TARGET_NET11) -DestinationPath ..\$(ARTIFACTS_BASENAME)-$(TARGET_NET11).zip
+	cd $(MAKEDIR)
+
+deploy-$(TARGET_NET11)$(SINGLE_SUFFIX):
+	-dotnet publish -c $(BUILD_CONFIG) -f $(TARGET_NET11) --self-contained \
+		-p:PublishDir=..\$(ARTIFACTS_BASEDIR)\$(ARTIFACTS_SUBDIR_BASENAME)-$(TARGET_NET11)$(SINGLE_SUFFIX) \
+		-p:PublishAot=false \
+		-p:PublishSingleFile=true \
+		-p:PublishReadyToRun=true \
+		$(MAIN_PROJECT_FILE)
+	-$(RM) $(ARTIFACTS_BASEDIR)\$(ARTIFACTS_SUBDIR_BASENAME)-$(TARGET_NET11)$(SINGLE_SUFFIX)\*.pdb \
+		$(ARTIFACTS_BASEDIR)\$(ARTIFACTS_SUBDIR_BASENAME)-$(TARGET_NET11)$(SINGLE_SUFFIX)\*.xml \
+		$(ARTIFACTS_BASENAME)-$(TARGET_NET11)$(SINGLE_SUFFIX).zip 2>NUL
+	cd $(ARTIFACTS_BASEDIR)
+	powershell Compress-Archive -Path $(ARTIFACTS_SUBDIR_BASENAME)-$(TARGET_NET11)$(SINGLE_SUFFIX) -DestinationPath ..\$(ARTIFACTS_BASENAME)-$(TARGET_NET11)$(SINGLE_SUFFIX).zip
+	cd $(MAKEDIR)
+
+deploy-$(TARGET_NET11)$(AOT_SUFFIX):
+	-dotnet publish -c $(BUILD_CONFIG) -f $(TARGET_NET11) --self-contained \
+		-p:PublishDir=..\$(ARTIFACTS_BASEDIR)\$(ARTIFACTS_SUBDIR_BASENAME)-$(TARGET_NET11)$(AOT_SUFFIX) \
+		-p:OptimizationPreference=Speed \
+		-p:InvariantGlobalization=true \
+		-p:StripSymbols=true \
+		-p:DebuggerSupport=false \
+		-p:EnableUnsafeBinaryFormatterSerialization=false \
+		-p:EventSourceSupport=false \
+		-p:HttpActivityPropagationSupport=false \
+		-p:IlcDisableReflection=true \
+		-p:IlcFoldIdenticalMethodBodies=true \
+		-p:IlcGenerateCompleteTypeMetadata=false \
+		-p:IlcGenerateStackTraceData=false \
+		-p:IlcOptimizationPreference=Speed \
+		-p:MetadataUpdaterSupport=false \
+		-p:RootAllApplicationAssemblies=false \
+		-p:UseSystemResourceKeys=true \
+		$(MAIN_PROJECT_FILE)
+	-$(RM) $(ARTIFACTS_BASEDIR)\$(ARTIFACTS_SUBDIR_BASENAME)-$(TARGET_NET11)$(AOT_SUFFIX)\*.pdb \
+		$(ARTIFACTS_BASEDIR)\$(ARTIFACTS_SUBDIR_BASENAME)-$(TARGET_NET11)$(AOT_SUFFIX)\*.xml \
+		$(ARTIFACTS_BASENAME)-$(TARGET_NET11)$(AOT_SUFFIX).zip 2>NUL
+	cd $(ARTIFACTS_BASEDIR)
+	powershell Compress-Archive -Path $(ARTIFACTS_SUBDIR_BASENAME)-$(TARGET_NET11)$(AOT_SUFFIX) -DestinationPath ..\$(ARTIFACTS_BASENAME)-$(TARGET_NET11)$(AOT_SUFFIX).zip
+	cd $(MAKEDIR)
 
 deploy-$(TARGET_NET10):
 	-dotnet publish -c $(BUILD_CONFIG) -f $(TARGET_NET10) --no-self-contained \
@@ -59,7 +113,20 @@ deploy-$(TARGET_NET10)$(AOT_SUFFIX):
 	-dotnet publish -c $(BUILD_CONFIG) -f $(TARGET_NET10) --self-contained \
 		-p:PublishDir=..\$(ARTIFACTS_BASEDIR)\$(ARTIFACTS_SUBDIR_BASENAME)-$(TARGET_NET10)$(AOT_SUFFIX) \
 		-p:OptimizationPreference=Speed \
+		-p:InvariantGlobalization=true \
 		-p:StripSymbols=true \
+		-p:DebuggerSupport=false \
+		-p:EnableUnsafeBinaryFormatterSerialization=false \
+		-p:EventSourceSupport=false \
+		-p:HttpActivityPropagationSupport=false \
+		-p:IlcDisableReflection=true \
+		-p:IlcFoldIdenticalMethodBodies=true \
+		-p:IlcGenerateCompleteTypeMetadata=false \
+		-p:IlcGenerateStackTraceData=false \
+		-p:IlcOptimizationPreference=Speed \
+		-p:MetadataUpdaterSupport=false \
+		-p:RootAllApplicationAssemblies=false \
+		-p:UseSystemResourceKeys=true \
 		$(MAIN_PROJECT_FILE)
 	-$(RM) $(ARTIFACTS_BASEDIR)\$(ARTIFACTS_SUBDIR_BASENAME)-$(TARGET_NET10)$(AOT_SUFFIX)\*.pdb \
 		$(ARTIFACTS_BASEDIR)\$(ARTIFACTS_SUBDIR_BASENAME)-$(TARGET_NET10)$(AOT_SUFFIX)\*.xml \
