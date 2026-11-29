@@ -139,7 +139,7 @@ namespace VRCLogTail
                         case "cycle":
                             if (tokens.Length == 1)
                             {
-                                writer.WriteLine($"cycle=[{logWatcher.WatchCycle}]");
+                                writer.WriteLine($"{tokens[0]}=[{logWatcher.WatchCycle}]");
                                 continue;
                             }
                             if (tokens.Length != 2)
@@ -156,7 +156,7 @@ namespace VRCLogTail
                                     continue;
                                 }
                                 logWatcher.WatchCycle = watchCycle;
-                                writer.WriteLine($"cycle=[{logWatcher.WatchCycle}]");
+                                writer.WriteLine($"{tokens[0]}=[{logWatcher.WatchCycle}]");
                             }
                             catch
                             {
@@ -169,7 +169,7 @@ namespace VRCLogTail
                         case "filename":
                             if (tokens.Length == 1)
                             {
-                                writer.WriteLine($"filename=[{(logWatcher.ShowFileName ? "on" : "off")}]");
+                                writer.WriteLine($"{tokens[0]}=[{(logWatcher.ShowFileName ? "on" : "off")}]");
                                 continue;
                             }
                             if (tokens.Length != 2)
@@ -195,7 +195,7 @@ namespace VRCLogTail
                                     continue;
                             }
 
-                            writer.WriteLine($"filename=[{(logWatcher.ShowFileName ? "on" : "off")}]");
+                            writer.WriteLine($"{tokens[0]}=[{(logWatcher.ShowFileName ? "on" : "off")}]");
                             break;
                         case "help":
                             ShowHelpMessages(writer);
@@ -203,7 +203,7 @@ namespace VRCLogTail
                         case "level-filter":
                             if (tokens.Length == 1)
                             {
-                                writer.WriteLine($"level-filter=[{logWatcher.FilterBits}]");
+                                writer.WriteLine($"{tokens[0]}=[{logWatcher.FilterBits}]");
                                 continue;
                             }
                             if (tokens.Length != 2)
@@ -215,7 +215,7 @@ namespace VRCLogTail
                             try
                             {
                                 logWatcher.FilterBits = ParseNumberString(tokens[1]);
-                                writer.WriteLine($"level-filter=[{logWatcher.FilterBits}]");
+                                writer.WriteLine($"{tokens[0]}=[{logWatcher.FilterBits}]");
                             }
                             catch (Exception)
                             {
