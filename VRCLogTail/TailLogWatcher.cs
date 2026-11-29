@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
 #if NET5_0_OR_GREATER
@@ -9,9 +10,7 @@ using System.Threading;
 #endif  // NET9_0_OR_GREATER
 using Koturn.VRChat.Log;
 using Koturn.VRChat.Log.Enums;
-#if !NET5_0_OR_GREATER
 using VRCLogTail.Internals;
-#endif  // !NET5_0_OR_GREATER
 
 #if !NET9_0_OR_GREATER
 using Lock = object;
@@ -37,6 +36,10 @@ namespace VRCLogTail
         /// Log filter bits.
         /// </summary>
         public int FilterBits { get; set; } = DefaultFilterBits;
+        /// <summary>
+        /// True to support rich text output. (e.g. <c>[&lt;color=red&gt;ERROR&lt;/color&gt;]</c>)
+        /// </summary>
+        public bool IsRichTextSupported { get; set; } = false;
         /// <summary>
         /// True to show file name
         /// </summary>
@@ -79,6 +82,16 @@ namespace VRCLogTail
                 ConsoleColor.Magenta,
                 ConsoleColor.Red,
                 ConsoleColor.Gray
+            ];
+            /// <summary>
+            /// ANSI escape sequence for console colors.
+            /// </summary>
+            private static readonly string[] _ansiColorStrings = [
+                AnsiEscape.StartForegroundWhite,
+                AnsiEscape.StartForegroundBrightYellow,
+                AnsiEscape.StartForegroundBrightMagenta,
+                AnsiEscape.StartForegroundBrightRed,
+                AnsiEscape.StartForegroundWhite
             ];
 
             /// <summary>
@@ -124,17 +137,14 @@ namespace VRCLogTail
                     }
                 }
 
-                var fileNamePrefix = _watcher.ShowFileName ? $"[{FileName}]" : "";
-                lock (_lock)
+                if (_watcher.IsRichTextSupported && !Console.IsOutputRedirected)
                 {
-                    Console.ForegroundColor = _consoleColor[(int)level];
-                    writer.WriteLine($"{fileNamePrefix}[{DateTimeUtil.FormatDateTime(LogAt)}][{level.GetName()}] {logLineSpan[0]}");
-                    foreach (var line in logLineSpan.Slice(1))
-                    {
-                        writer.WriteLine(line);
-                    }
-                    writer.Flush();
-                    Console.ForegroundColor = ConsoleColor.Gray;
+                    ReplaceRichTextTags(logLineSpan);
+                    OutputLogWithRichText(writer, level, logLineSpan);
+                }
+                else
+                {
+                    OutputLog(writer, level, logLineSpan);
                 }
 #else
                 var logLineArray = ListHelper.GetArray(logLines);
@@ -158,7 +168,74 @@ namespace VRCLogTail
                     }
                 }
 
-                var fileNamePrefix = _watcher.ShowFileName ? $"[{FileName}]" : "";
+                if (_watcher.IsRichTextSupported && !Console.IsOutputRedirected)
+                {
+                    ReplaceRichTextTags(logLineArray, count);
+                    OutputLogWithRichText(writer, level, logLineArray, count);
+                }
+                else
+                {
+                    OutputLog(writer, level, logLineArray, count);
+                }
+#endif  // NETCOREAPP2_1_OR_GREATER
+
+                return true;
+            }
+
+#if NETCOREAPP2_1_OR_GREATER
+            /// <summary>
+            /// Output log lines.
+            /// </summary>
+            /// <param name="writer">Output writer.</param>
+            /// <param name="level">Log level.</param>
+            /// <param name="logLineSpan">Log line span.</param>
+            private void OutputLog(TextWriter writer, VRCLogLevel level, ReadOnlySpan<string> logLineSpan)
+            {
+                var fileNamePrefix = _watcher.ShowFileName ? $"[{FileName}]" : string.Empty;
+                lock (_lock)
+                {
+                    Console.ForegroundColor = _consoleColor[(int)level];
+                    writer.WriteLine($"{fileNamePrefix}[{DateTimeUtil.FormatDateTime(LogAt)}][{level.GetName()}] {logLineSpan[0]}");
+                    foreach (var line in logLineSpan.Slice(1))
+                    {
+                        writer.WriteLine(line);
+                    }
+                    writer.Flush();
+                    Console.ForegroundColor = ConsoleColor.Gray;
+                }
+            }
+
+            /// <summary>
+            /// Replace rich text tags with ANSI escape sequences before outputting.
+            /// </summary>
+            /// <param name="writer">Output writer.</param>
+            /// <param name="level">Log level.</param>
+            /// <param name="logLineSpan">Log line span.</param>
+            private void OutputLogWithRichText(TextWriter writer, VRCLogLevel level, ReadOnlySpan<string> logLineSpan)
+            {
+                var fileNamePrefix = _watcher.ShowFileName ? $"[{FileName}]" : string.Empty;
+                lock (_lock)
+                {
+                    writer.WriteLine($"{_ansiColorStrings[(int)level]}{fileNamePrefix}[{DateTimeUtil.FormatDateTime(LogAt)}][{level.GetName()}] {logLineSpan[0]}");
+                    foreach (var line in logLineSpan.Slice(1))
+                    {
+                        writer.WriteLine(line);
+                    }
+                    writer.Write(AnsiEscape.ResetStylesAndColors);
+                    writer.Flush();
+                }
+            }
+#else
+            /// <summary>
+            /// Output log lines.
+            /// </summary>
+            /// <param name="writer">Output writer.</param>
+            /// <param name="level">Log level.</param>
+            /// <param name="logLineArray">Log line array.</param>
+            /// <param name="count">The number of valid elements in the <paramref name="logLineArray"/>.</param>
+            private void OutputLog(TextWriter writer, VRCLogLevel level, string[] logLineArray, int count)
+            {
+                var fileNamePrefix = _watcher.ShowFileName ? $"[{FileName}]" : string.Empty;
                 lock (_lock)
                 {
                     Console.ForegroundColor = _consoleColor[(int)level];
@@ -170,10 +247,59 @@ namespace VRCLogTail
                     writer.Flush();
                     Console.ForegroundColor = ConsoleColor.Gray;
                 }
-#endif  // NETCOREAPP2_1_OR_GREATER
 
-                return true;
             }
+
+            /// <summary>
+            /// Output log lines.
+            /// </summary>
+            /// <param name="writer">Output writer.</param>
+            /// <param name="level">Log level.</param>
+            /// <param name="logLineArray">Log line array.</param>
+            /// <param name="count">The number of valid elements in the <paramref name="logLineArray"/>.</param>
+            private void OutputLogWithRichText(TextWriter writer, VRCLogLevel level, string[] logLineArray, int count)
+            {
+                var fileNamePrefix = _watcher.ShowFileName ? $"[{FileName}]" : string.Empty;
+                lock (_lock)
+                {
+                    writer.WriteLine($"{_ansiColorStrings[(int)level]}{fileNamePrefix}[{DateTimeUtil.FormatDateTime(LogAt)}][{level.GetName()}] {logLineArray[0]}");
+                    for (int i = 1; i < count; i++)
+                    {
+                        writer.WriteLine(logLineArray[i]);
+                    }
+                    writer.Write(AnsiEscape.ResetStylesAndColors);
+                    writer.Flush();
+                }
+            }
+#endif
+
+
+#if NETCOREAPP2_1_OR_GREATER
+            /// <summary>
+            /// Replace rich text tags.
+            /// </summary>
+            /// <param name="logLineSpan">Log line span.</param>
+            private static void ReplaceRichTextTags(Span<string> logLineSpan)
+            {
+                for (int i = 0; i < logLineSpan.Length; i++)
+                {
+                    logLineSpan[i] = UnityRichTextConsoleHelper.ReplaceTags(logLineSpan[i]);
+                }
+            }
+#else
+            /// <summary>
+            /// Replace rich text tags.
+            /// </summary>
+            /// <param name="logLineArray">Log line array.</param>
+            /// <param name="count">The number of valid elements in the array.</param>
+            private static void ReplaceRichTextTags(string[] logLineArray, int count)
+            {
+                for (int i = 0; i < count; i++)
+                {
+                    logLineArray[i] = UnityRichTextConsoleHelper.ReplaceTags(logLineArray[i]);
+                }
+            }
+#endif
         }
     }
 }

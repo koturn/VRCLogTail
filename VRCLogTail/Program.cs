@@ -4,6 +4,7 @@ using System.IO;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
+using VRCLogTail.Internals;
 
 
 namespace VRCLogTail
@@ -37,7 +38,12 @@ namespace VRCLogTail
 
             Console.WriteLine("Enter \":exit\", \":quit\" or EOF (Ctrl-Z) to terminate this program.");
             Console.Out.Flush();
-            using (var logWatcher = new TailLogWatcher())
+            ConsoleHelper.VirtualTerminalEnabled = true;
+            using (var logWatcher = new TailLogWatcher()
+            {
+                IsRichTextSupported = true,
+                FilterBits = 0
+            })
             {
                 logWatcher.FileOpened += (sender, e) =>
                 {
@@ -49,7 +55,6 @@ namespace VRCLogTail
                     Console.WriteLine($"Finish following {e.FilePath}");
                     Console.Out.Flush();
                 };
-                logWatcher.FilterBits = 0;
                 logWatcher.Start();
                 logWatcher.FilterBits = TailLogWatcher.DefaultFilterBits;
 
@@ -222,6 +227,39 @@ namespace VRCLogTail
                                 writer.WriteLine($"Invalid number format: {tokens[1]}");
                             }
                             break;
+                        case "richtext":
+                            if (tokens.Length == 1)
+                            {
+                                writer.WriteLine($"{tokens[0]}=[{(logWatcher.IsRichTextSupported ? "on" : "off")}]");
+                                continue;
+                            }
+                            if (tokens.Length != 2)
+                            {
+                                writer.WriteLine($"Invalid number of argument for \"{tokens[0]}\"");
+                                continue;
+                            }
+
+                            switch (tokens[1].ToLower())
+                            {
+                                case "on":
+                                case "true":
+                                case "1":
+                                    ConsoleHelper.VirtualTerminalEnabled = true;
+                                    logWatcher.IsRichTextSupported = true;
+                                    break;
+                                case "off":
+                                case "false":
+                                case "0":
+                                    ConsoleHelper.VirtualTerminalEnabled = false;
+                                    logWatcher.IsRichTextSupported = false;
+                                    break;
+                                default:
+                                    writer.WriteLine($"Invalid value for \"{tokens[0]}\"");
+                                    continue;
+                            }
+
+                            writer.WriteLine($"{tokens[0]}=[{(logWatcher.IsRichTextSupported ? "on" : "off")}]");
+                            break;
                         case "quit":
                             return;
                         default:
@@ -294,6 +332,9 @@ namespace VRCLogTail
                 .AppendLine("      15, 0xff or 0b1111 -> Pass all log messages. (Default)")
                 .AppendLine("      14, 0xfe or 0b1110 -> Filter out debug messages, show waring, error or exception messages only.")
                 .AppendLine("      0, 0x00 or 0b0000  -> Filter out all messages.")
+                .AppendLine("  :richtext <flag> - Replace <b>, <i> and <color> tag to ANSI escape sequence; and remove <font> tag.")
+                .AppendLine("    on: Enable replacement")
+                .AppendLine("    off: Disable replacement")
                 .AppendLine("  :quit - Finish watching. (An alias of \"exit\")")
                 .ToString();
             writer.WriteLine(_helpMessage);
