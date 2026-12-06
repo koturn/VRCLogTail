@@ -4,12 +4,12 @@ using System.Runtime.CompilerServices;
 #endif  // NETSTANDARD2_1 || NETCOREAPP2_1_OR_GREATER
 
 
-namespace VRCLogTail
+namespace VRCLogTail.Internals
 {
     /// <summary>
     /// Provides some utility methods to format <see cref="DateTime"/>.
     /// </summary>
-    public static class DateTimeUtil
+    internal static class DateTimeUtil
     {
         /// <summary>
         /// Stringify <see cref="DateTime"/> according to a format, "yyyy-MM-dd HH:mm:ss".

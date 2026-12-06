@@ -3,12 +3,12 @@ using System.Diagnostics.CodeAnalysis;
 using Koturn.VRChat.Log.Enums;
 
 
-namespace VRCLogTail
+namespace VRCLogTail.Extensions
 {
     /// <summary>
     /// Provides extension methods for <see cref="VRCLogLevel"/>.
     /// </summary>
-    public static class LogLevelExt
+    internal static class LogLevelExt
     {
         /// <summary>
         /// <see cref="string"/> represents of <see cref="VRCLogLevel"/>.

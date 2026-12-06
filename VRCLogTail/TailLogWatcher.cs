@@ -10,6 +10,7 @@ using System.Threading;
 #endif  // NET9_0_OR_GREATER
 using Koturn.VRChat.Log;
 using Koturn.VRChat.Log.Enums;
+using VRCLogTail.Extensions;
 using VRCLogTail.Internals;
 
 #if !NET9_0_OR_GREATER
