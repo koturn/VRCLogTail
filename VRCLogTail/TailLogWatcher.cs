@@ -247,7 +247,6 @@ namespace VRCLogTail
                     writer.Flush();
                     Console.ForegroundColor = ConsoleColor.Gray;
                 }
-
             }
 
             /// <summary>

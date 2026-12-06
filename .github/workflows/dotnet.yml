@@ -29,4 +29,4 @@ jobs:
     - name: Restore dependencies
       run: dotnet restore
     - name: Build
-      run: dotnet build -c $BUILD_CONFIG $MAIN_PROJECT_FILE
+      run: dotnet build -c $BUILD_CONFIG -f net11.0 $MAIN_PROJECT_FILE
