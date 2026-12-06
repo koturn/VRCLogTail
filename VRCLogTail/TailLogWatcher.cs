@@ -22,7 +22,11 @@ namespace VRCLogTail
     /// <summary>
     /// Output all logs to stdout.
     /// </summary>
-    public sealed class TailLogWatcher : VRCBaseLogWatcher
+    /// <remarks>
+    /// Initialize with specified <see cref="TextWriter"/>.
+    /// </remarks>
+    /// <param name="writer">The <see cref="TextWriter"/> for output.</param>
+    public sealed class TailLogWatcher(TextWriter writer) : VRCBaseLogWatcher
     {
         /// <summary>
         /// Default log filter bits.
@@ -48,6 +52,21 @@ namespace VRCLogTail
         /// Filter regex.
         /// </summary>
         public Regex? FilterRegex { get; set; } = null;
+
+        /// <summary>
+        /// The <see cref="TextWriter"/> for output.
+        /// </summary>
+        private readonly TextWriter _writer = writer;
+
+
+        /// <summary>
+        /// Set <see cref="Console.Out"/> as output <see cref="TextWriter"/>.
+        /// </summary>
+        public TailLogWatcher()
+            : this(Console.Out)
+        {
+        }
+
 
         /// <summary>
         /// Create an instance of <see cref="VRCBaseLogParser"/>.
@@ -112,7 +131,7 @@ namespace VRCLogTail
                     return true;
                 }
 
-                var writer = Console.Out;
+                var writer = _watcher._writer;
 #if NETCOREAPP2_1_OR_GREATER
 #if NET5_0_OR_GREATER
                 var logLineSpan = CollectionsMarshal.AsSpan(logLines);
